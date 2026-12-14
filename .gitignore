@@ -1,0 +1,12 @@
+context.txt
+target/
+.idea/
+!.idea/.gitignore
+*.class
+*.jar
+*.war
+*.log
+*.iml
+.env
+.DS_Store
+Thumbs.db
