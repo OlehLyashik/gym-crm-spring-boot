@@ -6,6 +6,8 @@ import com.epam.gym.dto.request.UpdateTraineeProfileRequest;
 import com.epam.gym.dto.request.UpdateTraineeTrainersRequest;
 import com.epam.gym.dto.response.*;
 import com.epam.gym.exception.GlobalExceptionHandler;
+import com.epam.gym.facade.TraineeFacade;
+import com.epam.gym.security.AuthCredentialsArgumentResolver;
 import com.epam.gym.service.TraineeService;
 import com.epam.gym.service.TrainerService;
 import com.epam.gym.service.TrainingService;
@@ -14,7 +16,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -42,7 +43,7 @@ class TraineeControllerTest {
     @Mock private TraineeService traineeService;
     @Mock private TrainerService trainerService;
     @Mock private TrainingService trainingService;
-    @InjectMocks private TraineeController traineeController;
+    private TraineeController traineeController;
 
     private String authHeader() {
         return "Basic " + Base64.getEncoder().encodeToString("Oleh.Liashyk:pass".getBytes(StandardCharsets.UTF_8));
@@ -50,8 +51,10 @@ class TraineeControllerTest {
 
     @BeforeEach
     void setUp() {
+        traineeController = new TraineeController(new TraineeFacade(traineeService, trainerService, trainingService));
         objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
         mockMvc = MockMvcBuilders.standaloneSetup(traineeController)
+                .setCustomArgumentResolvers(new AuthCredentialsArgumentResolver())
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
                 .build();
@@ -65,7 +68,7 @@ class TraineeControllerTest {
         mockMvc.perform(post("/api/v1/trainees")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(regReq)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value("Oleh.Liashyk"));
 
         when(traineeService.getByUsername("Oleh.Liashyk", "pass", "Oleh.Liashyk"))

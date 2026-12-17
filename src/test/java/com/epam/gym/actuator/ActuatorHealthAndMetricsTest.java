@@ -1,16 +1,14 @@
 package com.epam.gym.actuator;
 
+import com.epam.gym.dao.TraineeDao;
+import com.epam.gym.dao.TrainerDao;
+import com.epam.gym.dao.TrainingTypeDao;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.TypedQuery;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.Status;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -18,43 +16,34 @@ class ActuatorHealthAndMetricsTest {
 
     @Test
     void databaseHealthIndicator_shouldReportUpAndDown() {
-        EntityManager em = mock(EntityManager.class);
-        @SuppressWarnings("unchecked")
-        TypedQuery<Long> query = mock(TypedQuery.class);
+        TrainingTypeDao trainingTypeDao = mock(TrainingTypeDao.class);
+        DatabaseHealthIndicator indicator = new DatabaseHealthIndicator(trainingTypeDao);
 
-        DatabaseHealthIndicator indicator = new DatabaseHealthIndicator();
-        ReflectionTestUtils.setField(indicator, "entityManager", em);
-
-        when(em.createQuery(anyString(), eq(Long.class))).thenReturn(query);
-        when(query.getSingleResult()).thenReturn(5L);
-
+        when(trainingTypeDao.count()).thenReturn(5L);
         Health up = indicator.health();
         assertEquals(Status.UP, up.getStatus());
         assertEquals(5L, up.getDetails().get("trainingTypesSeeded"));
 
-        when(query.getSingleResult()).thenThrow(new RuntimeException("DB down"));
+        when(trainingTypeDao.count()).thenThrow(new RuntimeException("DB down"));
         Health down = indicator.health();
         assertEquals(Status.DOWN, down.getStatus());
+        assertEquals("unreachable", down.getDetails().get("database"));
     }
 
     @Test
     void activeUsersHealthIndicator_shouldReportUpAndDown() {
-        EntityManager em = mock(EntityManager.class);
-        @SuppressWarnings("unchecked")
-        TypedQuery<Long> query = mock(TypedQuery.class);
+        TraineeDao traineeDao = mock(TraineeDao.class);
+        TrainerDao trainerDao = mock(TrainerDao.class);
+        ActiveUsersHealthIndicator indicator = new ActiveUsersHealthIndicator(traineeDao, trainerDao);
 
-        ActiveUsersHealthIndicator indicator = new ActiveUsersHealthIndicator();
-        ReflectionTestUtils.setField(indicator, "entityManager", em);
-
-        when(em.createQuery(anyString(), eq(Long.class))).thenReturn(query);
-        when(query.getSingleResult()).thenReturn(3L, 2L);
-
+        when(traineeDao.countActive()).thenReturn(3L);
+        when(trainerDao.countActive()).thenReturn(2L);
         Health up = indicator.health();
         assertEquals(Status.UP, up.getStatus());
         assertEquals(3L, up.getDetails().get("activeTrainees"));
         assertEquals(2L, up.getDetails().get("activeTrainers"));
 
-        when(query.getSingleResult()).thenThrow(new RuntimeException("Query error"));
+        when(traineeDao.countActive()).thenThrow(new RuntimeException("Query error"));
         assertEquals(Status.DOWN, indicator.health().getStatus());
     }
 

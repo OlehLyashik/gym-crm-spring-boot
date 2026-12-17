@@ -1,8 +1,7 @@
 package com.epam.gym.config;
 
+import com.epam.gym.dao.TrainingTypeDao;
 import com.epam.gym.entity.TrainingType;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -21,20 +20,18 @@ public class TrainingTypeDataInitializer implements ApplicationRunner {
             "Fitness", "Yoga", "Zumba", "Stretching", "Resistance"
     );
 
-    @PersistenceContext
-    private EntityManager entityManager;
+    private final TrainingTypeDao trainingTypeDao;
+
+    public TrainingTypeDataInitializer(TrainingTypeDao trainingTypeDao) {
+        this.trainingTypeDao = trainingTypeDao;
+    }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
         for (String typeName : DEFAULT_TYPES) {
-            Long count = entityManager.createQuery(
-                            "SELECT COUNT(t.id) FROM TrainingType t WHERE t.trainingTypeName = :name",
-                            Long.class)
-                    .setParameter("name", typeName)
-                    .getSingleResult();
-            if (count == null || count == 0L) {
-                entityManager.persist(new TrainingType(null, typeName));
+            if (trainingTypeDao.findByName(typeName).isEmpty()) {
+                trainingTypeDao.save(new TrainingType(null, typeName));
             }
         }
         log.info("Training types verified/seeded ({} default entries)", DEFAULT_TYPES.size());

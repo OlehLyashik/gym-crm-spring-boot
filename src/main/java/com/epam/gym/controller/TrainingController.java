@@ -1,12 +1,14 @@
 package com.epam.gym.controller;
 
+import com.epam.gym.controller.AuthHeaderParser.AuthCredentials;
 import com.epam.gym.dto.request.AddTrainingRequest;
 import com.epam.gym.dto.response.TrainingTypeResponse;
-import com.epam.gym.service.AuthService;
+import com.epam.gym.security.Authenticated;
 import com.epam.gym.service.TrainingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -15,16 +17,14 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@SecurityRequirement(name = "basicAuth")
 @RequestMapping("/api/v1")
 @Tag(name = "Trainings", description = "Training creation and constant training types lookup")
 public class TrainingController {
 
     private final TrainingService trainingService;
-    private final AuthService authService;
-
-    public TrainingController(TrainingService trainingService, AuthService authService) {
+    public TrainingController(TrainingService trainingService) {
         this.trainingService = trainingService;
-        this.authService = authService;
     }
 
     @PostMapping("/trainings")
@@ -37,10 +37,9 @@ public class TrainingController {
             @ApiResponse(responseCode = "404", description = "Trainee or Trainer not found")
     })
     public ResponseEntity<Void> addTraining(
-            @RequestHeader("Authorization") String authorization,
+            @Authenticated AuthCredentials creds,
             @Valid @RequestBody AddTrainingRequest request
     ) {
-        var creds = AuthHeaderParser.parse(authorization);
         trainingService.addTraining(creds.username(), creds.password(), request);
         return ResponseEntity.ok().build();
     }
@@ -53,10 +52,8 @@ public class TrainingController {
             @ApiResponse(responseCode = "403", description = "Access forbidden")
     })
     public ResponseEntity<List<TrainingTypeResponse>> getTrainingTypes(
-            @RequestHeader("Authorization") String authorization
+            @Authenticated AuthCredentials creds
     ) {
-        var creds = AuthHeaderParser.parse(authorization);
-        authService.authenticateAnyParticipant(creds.username(), creds.password());
-        return ResponseEntity.ok(trainingService.getAllTrainingTypes());
+        return ResponseEntity.ok(trainingService.getAllTrainingTypes(creds.username(), creds.password()));
     }
 }

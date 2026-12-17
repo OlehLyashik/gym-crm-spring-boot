@@ -1,11 +1,13 @@
 package com.epam.gym.dao;
 
 import com.epam.gym.entity.TrainingType;
-import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-public interface TrainingTypeDao {
-    Optional<TrainingType> findById(Long id);
-    Optional<TrainingType> findByName(String name);
-    List<TrainingType> findAll();
+public interface TrainingTypeDao extends JpaRepository<TrainingType, Long> {
+
+    @Query("SELECT tt FROM TrainingType tt WHERE tt.trainingTypeName = :name")
+    Optional<TrainingType> findByName(@Param("name") String name);
 }

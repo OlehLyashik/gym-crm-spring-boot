@@ -113,7 +113,7 @@ public class TrainerService {
         user.setLastName(request.lastName().trim());
         user.setIsActive(request.isActive());
 
-        Trainer updated = trainerDao.update(trainer);
+        Trainer updated = trainerDao.save(trainer);
         log.info("Updated Trainer profile: {}", authUsername);
         return dtoMapper.toUpdateTrainerProfile(updated);
     }
@@ -129,7 +129,7 @@ public class TrainerService {
             throw new ValidationException("Trainer is already in state isActive=" + active);
         }
         trainer.getUser().setIsActive(active);
-        trainerDao.update(trainer);
+        trainerDao.save(trainer);
         log.info("Changed trainer {} isActive status to {}", authUsername, active);
     }
 

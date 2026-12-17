@@ -1,28 +1,20 @@
 package com.epam.gym.dao.impl;
 
-import com.epam.gym.dao.TrainingDao;
+import com.epam.gym.dao.TrainingSearchDao;
 import com.epam.gym.entity.Training;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Repository
-public class TrainingDaoImpl implements TrainingDao {
+public class TrainingSearchDaoImpl implements TrainingSearchDao {
 
     @PersistenceContext
     private EntityManager entityManager;
-
-    @Override
-    public Training save(Training training) {
-        entityManager.persist(training);
-        return training;
-    }
 
     @Override
     public List<Training> findTraineeTrainingsByCriteria(

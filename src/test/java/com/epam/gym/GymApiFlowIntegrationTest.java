@@ -32,7 +32,7 @@ class GymApiFlowIntegrationTest {
     @Test
     void fullTraineeAndTrainerLifecycle() throws Exception {
         JsonNode trainee = register("/api/v1/trainees",
-                Map.of("firstName", "Flow", "lastName", "Trainee", "address", "Kyiv"), 200);
+                Map.of("firstName", "Flow", "lastName", "Trainee", "address", "Kyiv"), 201);
         JsonNode trainer = register("/api/v1/trainers",
                 Map.of("firstName", "Flow", "lastName", "Trainer", "specializationId", 1), 201);
         String tee = trainee.get("username").asText();
@@ -106,7 +106,7 @@ class GymApiFlowIntegrationTest {
     @Test
     void errorsShouldBeMappedToProperStatuses() throws Exception {
         mockMvc.perform(get("/no-such-page")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/v1/auth/login")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/auth/login")).andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/v1/training-types")).andExpect(status().isMethodNotAllowed());
         mockMvc.perform(post("/api/v1/trainees").contentType(MediaType.TEXT_PLAIN).content("x"))
                 .andExpect(status().isUnsupportedMediaType());
@@ -118,6 +118,7 @@ class GymApiFlowIntegrationTest {
 
     private JsonNode register(String url, Map<String, Object> body, int expectedStatus) throws Exception {
         String response = mockMvc.perform(json(post(url), body))
+                .andExpect(status().isCreated())
                 .andExpect(status().is(expectedStatus))
                 .andReturn().getResponse().getContentAsString();
         return objectMapper.readTree(response);

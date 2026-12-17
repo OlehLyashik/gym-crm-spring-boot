@@ -3,6 +3,7 @@ package com.epam.gym.controller;
 import com.epam.gym.dto.request.ChangePasswordRequest;
 import com.epam.gym.exception.AuthenticationException;
 import com.epam.gym.exception.GlobalExceptionHandler;
+import com.epam.gym.security.AuthCredentialsArgumentResolver;
 import com.epam.gym.service.AuthService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -42,6 +43,7 @@ class AuthControllerTest {
     void setUp() {
         objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
         mockMvc = MockMvcBuilders.standaloneSetup(authController)
+                .setCustomArgumentResolvers(new AuthCredentialsArgumentResolver())
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
                 .build();
@@ -60,9 +62,12 @@ class AuthControllerTest {
 
         ChangePasswordRequest req = new ChangePasswordRequest("Oleh.Liashyk", "oldPass123", "newPass123");
         mockMvc.perform(put("/api/v1/auth/login")
-                        .header("Authorization", basicAuth("Oleh.Liashyk", "oldPass123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk());
+        verify(authService).changePassword("Oleh.Liashyk", "oldPass123", "newPass123");
+
+        mockMvc.perform(get("/api/v1/auth/login"))
+                .andExpect(status().isUnauthorized());
     }
 }

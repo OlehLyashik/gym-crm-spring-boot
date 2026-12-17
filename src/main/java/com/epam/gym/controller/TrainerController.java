@@ -1,15 +1,18 @@
 package com.epam.gym.controller;
 
+import com.epam.gym.controller.AuthHeaderParser.AuthCredentials;
 import com.epam.gym.dto.request.ActivateUserRequest;
 import com.epam.gym.dto.request.TrainerRegistrationRequest;
 import com.epam.gym.dto.request.UpdateTrainerProfileRequest;
 import com.epam.gym.dto.response.*;
 import com.epam.gym.exception.ValidationException;
-import com.epam.gym.service.TrainerService;
-import com.epam.gym.service.TrainingService;
+import com.epam.gym.facade.TrainerFacade;
+import com.epam.gym.security.Authenticated;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -21,19 +24,19 @@ import java.time.LocalDate;
 import java.util.List;
 
 @RestController
+@SecurityRequirement(name = "basicAuth")
 @RequestMapping("/api/v1/trainers")
 @Tag(name = "Trainers", description = "Trainer registration, profile, and trainings management")
 public class TrainerController {
 
-    private final TrainerService trainerService;
-    private final TrainingService trainingService;
+    private final TrainerFacade trainerFacade;
 
-    public TrainerController(TrainerService trainerService, TrainingService trainingService) {
-        this.trainerService = trainerService;
-        this.trainingService = trainingService;
+    public TrainerController(TrainerFacade trainerFacade) {
+        this.trainerFacade = trainerFacade;
     }
 
     @PostMapping
+    @SecurityRequirements
     @Operation(summary = "Register Trainer", description = "Creates a new trainer profile and generates username and password")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Trainer registered successfully"),
@@ -43,7 +46,7 @@ public class TrainerController {
     public ResponseEntity<CredentialsResponse> registerTrainer(
             @Valid @RequestBody TrainerRegistrationRequest request
     ) {
-        CredentialsResponse response = trainerService.createProfile(request);
+        CredentialsResponse response = trainerFacade.createProfile(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -56,11 +59,10 @@ public class TrainerController {
             @ApiResponse(responseCode = "404", description = "Trainer not found")
     })
     public ResponseEntity<TrainerProfileResponse> getTrainerProfile(
-            @RequestHeader("Authorization") String authorization,
+            @Authenticated AuthCredentials creds,
             @PathVariable("username") String username
     ) {
-        var creds = AuthHeaderParser.parse(authorization);
-        return ResponseEntity.ok(trainerService.getByUsername(creds.username(), creds.password(), username));
+        return ResponseEntity.ok(trainerFacade.getByUsername(creds.username(), creds.password(), username));
     }
 
     @PutMapping("/{username}")
@@ -72,15 +74,14 @@ public class TrainerController {
             @ApiResponse(responseCode = "403", description = "Access forbidden")
     })
     public ResponseEntity<UpdateTrainerProfileResponse> updateTrainerProfile(
-            @RequestHeader("Authorization") String authorization,
+            @Authenticated AuthCredentials creds,
             @PathVariable("username") String username,
             @Valid @RequestBody UpdateTrainerProfileRequest request
     ) {
         if (!username.equals(request.username())) {
             throw new ValidationException("Path username and body username must match");
         }
-        var creds = AuthHeaderParser.parse(authorization);
-        return ResponseEntity.ok(trainerService.updateProfile(creds.username(), creds.password(), request));
+        return ResponseEntity.ok(trainerFacade.updateProfile(creds.username(), creds.password(), request));
     }
 
     @GetMapping("/{username}/trainings")
@@ -91,15 +92,14 @@ public class TrainerController {
             @ApiResponse(responseCode = "403", description = "Access forbidden")
     })
     public ResponseEntity<List<TrainerTrainingResponse>> getTrainerTrainings(
-            @RequestHeader("Authorization") String authorization,
+            @Authenticated AuthCredentials creds,
             @PathVariable("username") String username,
             @RequestParam(value = "periodFrom", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodFrom,
             @RequestParam(value = "periodTo", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodTo,
             @RequestParam(value = "traineeName", required = false) String traineeName
     ) {
-        var creds = AuthHeaderParser.parse(authorization);
         return ResponseEntity.ok(
-                trainingService.getTrainerTrainings(creds.username(), creds.password(), username, periodFrom, periodTo, traineeName)
+                trainerFacade.getTrainerTrainings(creds.username(), creds.password(), username, periodFrom, periodTo, traineeName)
         );
     }
 
@@ -112,15 +112,14 @@ public class TrainerController {
             @ApiResponse(responseCode = "403", description = "Access forbidden")
     })
     public ResponseEntity<Void> activateOrDeactivateTrainer(
-            @RequestHeader("Authorization") String authorization,
+            @Authenticated AuthCredentials creds,
             @PathVariable("username") String username,
             @Valid @RequestBody ActivateUserRequest request
     ) {
         if (!username.equals(request.username())) {
             throw new ValidationException("Path username and body username must match");
         }
-        var creds = AuthHeaderParser.parse(authorization);
-        trainerService.activateOrDeactivate(creds.username(), creds.password(), username, request.isActive());
+        trainerFacade.activateOrDeactivate(creds.username(), creds.password(), username, request.isActive());
         return ResponseEntity.ok().build();
     }
 }

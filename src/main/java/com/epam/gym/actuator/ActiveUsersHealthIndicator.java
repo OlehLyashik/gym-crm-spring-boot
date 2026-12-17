@@ -1,35 +1,27 @@
 package com.epam.gym.actuator;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.epam.gym.dao.TraineeDao;
+import com.epam.gym.dao.TrainerDao;
+import org.springframework.boot.actuate.health.AbstractHealthIndicator;
 import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.stereotype.Component;
 
 @Component("gymUsers")
-public class ActiveUsersHealthIndicator implements HealthIndicator {
+public class ActiveUsersHealthIndicator extends AbstractHealthIndicator {
 
-    private static final Logger log = LoggerFactory.getLogger(ActiveUsersHealthIndicator.class);
+    private final TraineeDao traineeDao;
+    private final TrainerDao trainerDao;
 
-    @PersistenceContext
-    private EntityManager entityManager;
+    public ActiveUsersHealthIndicator(TraineeDao traineeDao, TrainerDao trainerDao) {
+        super("Active users health check failed");
+        this.traineeDao = traineeDao;
+        this.trainerDao = trainerDao;
+    }
 
     @Override
-    public Health health() {
-        try {
-            Long activeTrainees = entityManager.createQuery(
-                    "SELECT COUNT(t) FROM Trainee t WHERE t.user.isActive = true", Long.class).getSingleResult();
-            Long activeTrainers = entityManager.createQuery(
-                    "SELECT COUNT(t) FROM Trainer t WHERE t.user.isActive = true", Long.class).getSingleResult();
-            return Health.up()
-                    .withDetail("activeTrainees", activeTrainees)
-                    .withDetail("activeTrainers", activeTrainers)
-                    .build();
-        } catch (Exception ex) {
-            log.error("Active users health check failed", ex);
-            return Health.down(ex).build();
-        }
+    protected void doHealthCheck(Health.Builder builder) {
+        builder.up()
+                .withDetail("activeTrainees", traineeDao.countActive())
+                .withDetail("activeTrainers", trainerDao.countActive());
     }
 }

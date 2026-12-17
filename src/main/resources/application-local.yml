@@ -4,8 +4,11 @@ spring:
     driver-class-name: org.h2.Driver
     username: sa
     password:
+  # H2 console has no authentication of its own: enable it in the local profile only
   h2:
     console:
+      settings:
+        web-allow-others: false
       enabled: true
       path: /h2-console
   jpa:

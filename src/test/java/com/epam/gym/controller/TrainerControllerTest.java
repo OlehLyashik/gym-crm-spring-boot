@@ -5,6 +5,8 @@ import com.epam.gym.dto.request.TrainerRegistrationRequest;
 import com.epam.gym.dto.request.UpdateTrainerProfileRequest;
 import com.epam.gym.dto.response.*;
 import com.epam.gym.exception.GlobalExceptionHandler;
+import com.epam.gym.facade.TrainerFacade;
+import com.epam.gym.security.AuthCredentialsArgumentResolver;
 import com.epam.gym.service.TrainerService;
 import com.epam.gym.service.TrainingService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,7 +14,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -37,7 +38,7 @@ class TrainerControllerTest {
 
     @Mock private TrainerService trainerService;
     @Mock private TrainingService trainingService;
-    @InjectMocks private TrainerController trainerController;
+    private TrainerController trainerController;
 
     private String authHeader() {
         return "Basic " + Base64.getEncoder().encodeToString("John.Doe:pass".getBytes(StandardCharsets.UTF_8));
@@ -45,8 +46,10 @@ class TrainerControllerTest {
 
     @BeforeEach
     void setUp() {
+        trainerController = new TrainerController(new TrainerFacade(trainerService, trainingService));
         objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
         mockMvc = MockMvcBuilders.standaloneSetup(trainerController)
+                .setCustomArgumentResolvers(new AuthCredentialsArgumentResolver())
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
                 .build();

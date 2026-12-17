@@ -129,7 +129,8 @@ public class TrainingService {
     }
 
     @Transactional(readOnly = true)
-    public List<TrainingTypeResponse> getAllTrainingTypes() {
+    public List<TrainingTypeResponse> getAllTrainingTypes(String authUsername, String authPassword) {
+        authService.authenticateAnyParticipant(authUsername, authPassword);
         return trainingTypeDao.findAll().stream()
                 .map(dtoMapper::toTrainingType)
                 .toList();

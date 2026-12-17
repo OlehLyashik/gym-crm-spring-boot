@@ -77,7 +77,7 @@ class TraineeServiceTest {
         Trainee trainee = buildTrainee("Oleh.Liashyk", "pass", true);
         when(authService.authenticateTrainee("Oleh.Liashyk", "pass")).thenReturn(trainee);
         when(traineeDao.findByUsername("Oleh.Liashyk")).thenReturn(Optional.of(trainee));
-        when(traineeDao.update(trainee)).thenReturn(trainee);
+        when(traineeDao.save(trainee)).thenReturn(trainee);
 
         assertEquals("Oleh", traineeService.getByUsername("Oleh.Liashyk", "pass", "Oleh.Liashyk").firstName());
         assertThrows(AccessDeniedException.class, () -> traineeService.getByUsername("Oleh.Liashyk", "pass", "Other"));

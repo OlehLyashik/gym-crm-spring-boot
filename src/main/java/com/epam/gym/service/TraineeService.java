@@ -111,7 +111,7 @@ public class TraineeService {
         trainee.setDateOfBirth(request.dateOfBirth());
         trainee.setAddress(request.address());
 
-        Trainee updated = traineeDao.update(trainee);
+        Trainee updated = traineeDao.save(trainee);
         log.info("Updated Trainee profile: {}", authUsername);
         return dtoMapper.toUpdateTraineeProfile(updated);
     }
@@ -127,7 +127,7 @@ public class TraineeService {
             throw new ValidationException("Trainee is already in state isActive=" + active);
         }
         trainee.getUser().setIsActive(active);
-        traineeDao.update(trainee);
+        traineeDao.save(trainee);
         log.info("Changed trainee {} isActive status to {}", authUsername, active);
     }
 
@@ -166,7 +166,7 @@ public class TraineeService {
         }
 
         trainee.setTrainers(new HashSet<>(trainers));
-        Trainee updated = traineeDao.update(trainee);
+        Trainee updated = traineeDao.save(trainee);
         log.info("Updated trainers list for trainee: {}", authUsername);
         return dtoMapper.toUpdateTraineeProfile(updated).trainers();
     }

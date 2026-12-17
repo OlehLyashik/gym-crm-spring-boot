@@ -3,7 +3,7 @@ package com.epam.gym.controller;
 import com.epam.gym.dto.request.AddTrainingRequest;
 import com.epam.gym.dto.response.TrainingTypeResponse;
 import com.epam.gym.exception.GlobalExceptionHandler;
-import com.epam.gym.service.AuthService;
+import com.epam.gym.security.AuthCredentialsArgumentResolver;
 import com.epam.gym.service.TrainingService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -35,7 +35,6 @@ class TrainingControllerTest {
     private ObjectMapper objectMapper;
 
     @Mock private TrainingService trainingService;
-    @Mock private AuthService authService;
     @InjectMocks private TrainingController trainingController;
 
     private String authHeader() {
@@ -46,6 +45,7 @@ class TrainingControllerTest {
     void setUp() {
         objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
         mockMvc = MockMvcBuilders.standaloneSetup(trainingController)
+                .setCustomArgumentResolvers(new AuthCredentialsArgumentResolver())
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
                 .build();
@@ -60,7 +60,7 @@ class TrainingControllerTest {
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk());
 
-        when(trainingService.getAllTrainingTypes()).thenReturn(List.of(new TrainingTypeResponse(1L, "Fitness")));
+        when(trainingService.getAllTrainingTypes("Oleh.Liashyk", "pass")).thenReturn(List.of(new TrainingTypeResponse(1L, "Fitness")));
         mockMvc.perform(get("/api/v1/training-types").header("Authorization", authHeader()))
                 .andExpect(status().isOk());
     }

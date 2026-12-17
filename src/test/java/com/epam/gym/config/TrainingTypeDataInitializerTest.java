@@ -1,45 +1,41 @@
 package com.epam.gym.config;
 
+import com.epam.gym.dao.TrainingTypeDao;
 import com.epam.gym.entity.TrainingType;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.TypedQuery;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Answers;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
-import static org.mockito.ArgumentMatchers.*;
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class TrainingTypeDataInitializerTest {
 
-    @Mock
-    private EntityManager entityManager;
-
-    @SuppressWarnings("unchecked")
-    private TrainingTypeDataInitializer initializerWithExistingCount(long count) {
-        TypedQuery<Long> query = mock(TypedQuery.class, Answers.RETURNS_SELF);
-        when(entityManager.createQuery(anyString(), eq(Long.class))).thenReturn(query);
-        doReturn(count).when(query).getSingleResult();
-        TrainingTypeDataInitializer initializer = new TrainingTypeDataInitializer();
-        ReflectionTestUtils.setField(initializer, "entityManager", entityManager);
-        return initializer;
-    }
+    @Mock private TrainingTypeDao trainingTypeDao;
+    @InjectMocks private TrainingTypeDataInitializer initializer;
 
     @Test
     void run_shouldSeedMissingTypes() {
-        initializerWithExistingCount(0L).run(null);
+        when(trainingTypeDao.findByName(anyString())).thenReturn(Optional.empty());
 
-        verify(entityManager, times(5)).persist(any(TrainingType.class));
+        initializer.run(null);
+
+        verify(trainingTypeDao, times(5)).save(any(TrainingType.class));
     }
 
     @Test
-    void run_shouldNotDuplicateExistingTypes() {
-        initializerWithExistingCount(1L).run(null);
+    void run_shouldSkipExistingTypes() {
+        when(trainingTypeDao.findByName(anyString()))
+                .thenReturn(Optional.of(new TrainingType(1L, "Fitness")));
 
-        verify(entityManager, never()).persist(any());
+        initializer.run(null);
+
+        verify(trainingTypeDao, never()).save(any(TrainingType.class));
     }
 }

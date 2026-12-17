@@ -67,7 +67,7 @@ class TrainerServiceTest {
         trainer.setSpecialization(new TrainingType(1L, "Fitness"));
         when(authService.authenticateTrainer("John.Doe", "pass")).thenReturn(trainer);
         when(trainerDao.findByUsername("John.Doe")).thenReturn(Optional.of(trainer));
-        when(trainerDao.update(trainer)).thenReturn(trainer);
+        when(trainerDao.save(trainer)).thenReturn(trainer);
 
         assertEquals("Fitness", trainerService.getByUsername("John.Doe", "pass", "John.Doe").specializationName());
         var updated = trainerService.updateProfile("John.Doe", "pass", new UpdateTrainerProfileRequest("John.Doe", "Jane", "Smith", 2L, false));

@@ -79,6 +79,6 @@ class TrainingServiceTest {
         assertEquals(1, trainingService.getTrainerTrainings("John.Doe", "pass2", "John.Doe", null, null, null).size());
 
         when(trainingTypeDao.findAll()).thenReturn(List.of(type));
-        assertEquals(1, trainingService.getAllTrainingTypes().size());
+        assertEquals(1, trainingService.getAllTrainingTypes("John.Doe", "pass2").size());
     }
 }
